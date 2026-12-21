@@ -894,68 +894,6 @@
       background: rgba(255, 255, 255, 0.035);
     }
 
-    /* Live HUD */
-    .hud {
-      position: fixed;
-      right: 18px;
-      bottom: 18px;
-      z-index: 60;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-height: 46px;
-      padding: 6px 7px 6px 12px;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      background: rgba(4, 6, 11, 0.78);
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.42);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      font-family: "JetBrains Mono", monospace;
-      font-size: 0.68rem;
-    }
-
-    .hud-item {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      white-space: nowrap;
-      color: var(--muted);
-    }
-
-    .hud-item strong {
-      min-width: 32px;
-      color: var(--text);
-    }
-
-    .hud-divider {
-      width: 1px;
-      height: 20px;
-      background: var(--border);
-    }
-
-    .frame-toggle {
-      min-width: 58px;
-      height: 32px;
-      border: 1px solid rgba(56, 189, 248, 0.24);
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.1);
-      color: var(--cyan);
-      cursor: pointer;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 0.68rem;
-      font-weight: 700;
-      transition: 180ms ease;
-    }
-
-    .frame-toggle:hover,
-    .frame-toggle:focus-visible {
-      border-color: var(--cyan);
-      background: var(--cyan);
-      color: #031018;
-      outline: none;
-    }
-
     @media (max-width: 992px) {
       :root {
         --space-xl: 72px;
@@ -1101,20 +1039,6 @@
         flex-direction: column;
       }
 
-      .hud {
-        right: 10px;
-        bottom: 10px;
-        gap: 7px;
-        padding-left: 9px;
-      }
-
-      .hud-scroll {
-        display: none;
-      }
-
-      .hud-divider:first-of-type {
-        display: none;
-      }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1475,27 +1399,15 @@
     </div>
   </dialog>
 
-  <!-- Compact live scroll HUD -->
-  <div class="hud" aria-label="Canvas sequence status">
-    <div class="hud-item hud-scroll"><span>Scroll</span><strong id="scrollPercent">0%</strong></div>
-    <span class="hud-divider"></span>
-    <div class="hud-item"><span>Frame</span><strong id="frameNumber">000</strong></div>
-    <button class="frame-toggle" id="frameToggle" type="button" aria-label="Switch to 90 frames">99</button>
-  </div>
-
   <script>
     // Canvas sequence
     const canvas = document.getElementById("sequenceCanvas");
     const ctx = canvas.getContext("2d", { alpha: false });
-    const frameToggle = document.getElementById("frameToggle");
-    const frameNumber = document.getElementById("frameNumber");
-    const scrollPercent = document.getElementById("scrollPercent");
     const cvModal = document.getElementById("cvModal");
     const cvNote = document.getElementById("cvNote");
 
     const TOTAL_AVAILABLE_FRAMES = 99;
     const CV_PDF_AVAILABLE = false;
-    let activeFrameCount = TOTAL_AVAILABLE_FRAMES;
     let currentFrame = 0;
     let resizePending = false;
     const images = new Array(TOTAL_AVAILABLE_FRAMES);
@@ -1594,7 +1506,7 @@
     }
 
     function renderFrame(index) {
-      currentFrame = Math.max(0, Math.min(index, activeFrameCount - 1));
+      currentFrame = Math.max(0, Math.min(index, TOTAL_AVAILABLE_FRAMES - 1));
       const requestedImage = images[currentFrame];
       const image = requestedImage && requestedImage.complete
         ? requestedImage
@@ -1603,8 +1515,6 @@
       if (image) {
         drawImageCover(ctx, image, window.innerWidth, window.innerHeight);
       }
-
-      frameNumber.textContent = String(currentFrame).padStart(3, "0");
     }
 
     function updateScrollExperience() {
@@ -1614,9 +1524,8 @@
         ? Math.min(Math.max(window.scrollY / scrollRange, 0), 1)
         : 0;
 
-      const frameIndex = Math.floor(progress * (activeFrameCount - 1));
+      const frameIndex = Math.floor(progress * (TOTAL_AVAILABLE_FRAMES - 1));
       renderFrame(frameIndex);
-      scrollPercent.textContent = Math.round(progress * 100) + "%";
     }
 
     function requestScrollUpdate() {
@@ -1625,16 +1534,6 @@
         window.requestAnimationFrame(updateScrollExperience);
       }
     }
-
-    frameToggle.addEventListener("click", () => {
-      activeFrameCount = activeFrameCount === TOTAL_AVAILABLE_FRAMES ? 90 : TOTAL_AVAILABLE_FRAMES;
-      frameToggle.textContent = String(activeFrameCount);
-      frameToggle.setAttribute(
-        "aria-label",
-        "Switch to " + (activeFrameCount === TOTAL_AVAILABLE_FRAMES ? "90" : String(TOTAL_AVAILABLE_FRAMES)) + " frames"
-      );
-      updateScrollExperience();
-    });
 
     window.addEventListener("scroll", requestScrollUpdate, { passive: true });
     window.addEventListener("resize", () => {
@@ -1698,7 +1597,7 @@
       });
     });
 
-    // Set CV_PDF_AVAILABLE to true when the PDF is added to the project root.
+    // Set CV_PDF_AVAILABLE to false if the CV PDF is removed from the project root.
     document.getElementById("previewCv").addEventListener("click", () => {
       cvModal.showModal();
       document.getElementById("closeCvModal").focus();
